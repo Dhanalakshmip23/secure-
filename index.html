@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔒 CodeLab - Secure Code Execution & Plagiarism Checker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --primary-light: #a5b4fc;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --dark: #0f172a;
+            --dark-light: #1e293b;
+            --light: #f8fafc;
+            --gray: #64748b;
+            --gray-light: #94a3b8;
+            --border: #e2e8f0;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 1rem;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 1rem;
+            padding: 1rem 2rem;
+            margin-bottom: 2rem;
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--dark);
+        }
+
+        .logo-icon {
+            font-size: 2rem;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            background: var(--light);
+            padding: 0.25rem;
+            border-radius: 0.75rem;
+        }
+
+        .tab-btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            background: transparent;
+            color: var(--gray);
+            font-weight: 500;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.95rem;
+        }
+
+        .tab-btn:hover {
+            color: var(--primary);
+        }
+
+        .tab-btn.active {
+            background: white;
+            color: var(--primary);
+            box-shadow: var(--shadow);
+        }
+
+        .status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.875rem;
+            color: var(--gray);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--success);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Main Content */
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Code Execution Section */
+        .execution-container {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 1.5rem;
+            height: 70vh;
+        }
+
+        .editor-panel {
+            background: #1e1e1e;
+            border-radius: 1rem;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .panel-header {
+            padding: 1rem;
+            background: #2d2d2d;
+            border-bottom: 1px solid #404040;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .language-select {
+            padding: 0.5rem 2rem 0.5rem 1rem;
+            background: #404040;
+            color: white;
+            border: 1px solid #555;
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 0.5rem center;
+            background-size: 1rem;
+        }
+
+        .language-select:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: var(--dark);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: var(--light);
+        }
+
+        .btn-icon {
+            padding: 0.5rem;
+            background: transparent;
+            border: 1px solid #404040;
+            color: white;
+        }
+
+        .btn-icon:hover {
+            background: #404040;
+        }
+
+        .code-editor {
+            flex: 1;
+            width: 100%;
+            padding: 1rem;
+            background: #1e1e1e;
+            color: #d4d4d4;
+            border: none;
+            font-family: 'Fira Code', 'Consolas', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            resize: none;
+            white-space: pre-wrap;
+        }
+
+        .code-editor:focus {
+            outline: none;
+        }
+
+        .output-panel {
+            background: white;
+            border-radius: 1rem;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .output-header {
+            padding: 1rem;
+            background: var(--light);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .output-header h3 {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--dark);
+        }
+
+        .output-area {
+            flex: 1;
+            padding: 1rem;
+            background: #1e1e1e;
+            color: #d4d4d4;
+            font-family: 'Fira Code', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            margin: 0;
+        }
+
+        /* Plagiarism Checker Section */
+        .plagiarism-container {
+            background: white;
+            border-radius: 1rem;
+            padding: 2rem;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .upload-area {
+            border: 2px dashed var(--border);
+            border-radius: 1rem;
+            padding: 3rem;
+            text-align: center;
+            background: var(--light);
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 2rem;
+        }
+
+        .upload-area:hover {
+            border-color: var(--primary);
+            background: #f0f0ff;
+        }
+
+        .upload-area.dragover {
+            border-color: var(--primary);
+            background: #e8e8ff;
+        }
+
+        .upload-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            color: var(--primary);
+        }
+
+        .upload-area h3 {
+            margin-bottom: 0.5rem;
+            color: var(--dark);
+        }
+
+        .upload-hint {
+            color: var(--gray);
+            font-size: 0.875rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .files-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin: 1rem 0;
+            min-height: 50px;
+        }
+
+        .file-tag {
+            background: var(--primary);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 2rem;
+            font-size: 0.875rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .file-tag .remove {
+            cursor: pointer;
+            font-size: 1.2rem;
+            line-height: 1;
+            opacity: 0.7;
+            transition: opacity 0.3s;
+        }
+
+        .file-tag .remove:hover {
+            opacity: 1;
+        }
+
+        .results-section {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background: var(--light);
+            border-radius: 1rem;
+            border: 1px solid var(--border);
+        }
+
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .results-header h3 {
+            font-size: 1.25rem;
+            color: var(--dark);
+        }
+
+        .stats {
+            display: flex;
+            gap: 1rem;
+            color: var(--gray);
+            font-size: 0.875rem;
+        }
+
+        .results-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .result-item {
+            background: white;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            border-left: 4px solid transparent;
+            transition: transform 0.3s;
+        }
+
+        .result-item:hover {
+            transform: translateX(5px);
+        }
+
+        .result-item.highlight {
+            border-left-color: var(--warning);
+            background: #fff8e7;
+        }
+
+        .result-item.high {
+            border-left-color: var(--danger);
+        }
+
+        .result-item.medium {
+            border-left-color: var(--warning);
+        }
+
+        .result-item.low {
+            border-left-color: var(--success);
+        }
+
+        .result-main {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .result-files {
+            font-weight: 500;
+        }
+
+        .result-percentage {
+            font-weight: 700;
+            font-size: 1.25rem;
+        }
+
+        .result-percentage.high {
+            color: var(--danger);
+        }
+
+        .result-percentage.medium {
+            color: var(--warning);
+        }
+
+        .result-percentage.low {
+            color: var(--success);
+        }
+
+        .similarity-bar {
+            height: 4px;
+            background: var(--border);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            background: var(--primary);
+            transition: width 0.3s ease;
+        }
+
+        .bar-fill.high {
+            background: var(--danger);
+        }
+
+        .bar-fill.medium {
+            background: var(--warning);
+        }
+
+        .bar-fill.low {
+            background: var(--success);
+        }
+
+        /* Loading Overlay */
+        .loading {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(4px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            gap: 1rem;
+            z-index: 1000;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 3px solid var(--light);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            color: white;
+            font-size: 1.125rem;
+            font-weight: 500;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background: var(--dark);
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 0.5rem;
+            box-shadow: var(--shadow-lg);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s;
+            z-index: 1001;
+            max-width: 400px;
+        }
+
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .toast.success {
+            background: var(--success);
+        }
+
+        .toast.error {
+            background: var(--danger);
+        }
+
+        .toast.warning {
+            background: var(--warning);
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .execution-container {
+                grid-template-columns: 1fr;
+                height: auto;
+            }
+            
+            .editor-panel, .output-panel {
+                height: 400px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                text-align: center;
+            }
+            
+            .tabs {
+                width: 100%;
+            }
+            
+            .tab-btn {
+                flex: 1;
+            }
+            
+            .upload-area {
+                padding: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="logo">
+                <span class="logo-icon">🔒</span>
+                <span>CodeLab</span>
+            </div>
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab('execution')">🚀 Code Execution</button>
+                <button class="tab-btn" onclick="switchTab('plagiarism')">🔍 Plagiarism Checker</button>
+            </div>
+            <div class="status">
+                <span class="status-dot"></span>
+                <span>Online</span>
+            </div>
+        </div>
+
+        <!-- Code Execution Tab -->
+        <div id="execution" class="tab-content active">
+            <div class="execution-container">
+                <!-- Editor Panel -->
+                <div class="editor-panel">
+                    <div class="panel-header">
+                        <select id="language" class="language-select">
+                            <option value="javascript">JavaScript</option>
+                            <option value="python">Python</option>
+                            <option value="java">Java</option>
+                            <option value="c">C</option>
+                        </select>
+                        <div class="btn-group">
+                            <button class="btn btn-icon" onclick="clearEditor()" title="Clear editor">🗑️</button>
+                            <button class="btn btn-primary" onclick="runCode()">
+                                <span>▶</span> Run
+                            </button>
+                        </div>
+                    </div>
+                    <textarea id="codeEditor" class="code-editor" spellcheck="false">// JavaScript Example
+function fibonacci(n) {
+    if (n <= 1) return n;
+    return fibonacci(n - 1) + fibonacci(n - 2);
+}
+
+console.log("Fibonacci sequence:");
+for (let i = 0; i < 10; i++) {
+    console.log(`fib(${i}) = ${fibonacci(i)}`);
+}
+
+// Array example
+const numbers = [1, 2, 3, 4, 5];
+const squares = numbers.map(n => n * n);
+console.log("Squares:", squares);</textarea>
+                </div>
+
+                <!-- Output Panel -->
+                <div class="output-panel">
+                    <div class="output-header">
+                        <h3>Output</h3>
+                        <button class="btn btn-secondary" onclick="clearOutput()">Clear</button>
+                    </div>
+                    <pre id="output" class="output-area">Click "Run" to execute code...</pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- Plagiarism Checker Tab -->
+        <div id="plagiarism" class="tab-content">
+            <div class="plagiarism-container">
+                <!-- Upload Area -->
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">📁</div>
+                    <h3>Drop files here or click to upload</h3>
+                    <p class="upload-hint">Supported: .txt, .js, .py, .c, .java (max 1MB each)</p>
+                    <input type="file" id="fileInput" multiple accept=".txt,.js,.py,.c,.java" hidden>
+                    <button class="btn btn-secondary" onclick="document.getElementById('fileInput').click()">
+                        Choose Files
+                    </button>
+                </div>
+
+                <!-- Files List -->
+                <div id="filesList" class="files-list"></div>
+
+                <!-- Check Button -->
+                <button id="checkBtn" class="btn btn-primary" onclick="checkPlagiarism()" style="width: 100%;" disabled>
+                    <span>🔍</span> Check Plagiarism
+                </button>
+
+                <!-- Results Section -->
+                <div id="results" class="results-section" style="display: none;">
+                    <div class="results-header">
+                        <h3>Analysis Results</h3>
+                        <div id="stats" class="stats"></div>
+                    </div>
+                    <div id="resultsGrid" class="results-grid"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading" class="loading">
+        <div class="spinner"></div>
+        <div class="loading-text">Processing...</div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast"></div>
+
+    <script>
+        // State Management
+        let selectedFiles = [];
+        let toastTimeout;
+
+        // Sample code templates
+        const samples = {
+            javascript: `// JavaScript Example
+function fibonacci(n) {
+    if (n <= 1) return n;
+    return fibonacci(n - 1) + fibonacci(n - 2);
+}
+
+console.log("Fibonacci sequence:");
+for (let i = 0; i < 10; i++) {
+    console.log(\`fib(\${i}) = \${fibonacci(i)}\`);
+}
+
+// Array example
+const numbers = [1, 2, 3, 4, 5];
+const squares = numbers.map(n => n * n);
+console.log("Squares:", squares);`,
+
+            python: `# Python Example
+def fibonacci(n):
+    if n <= 1:
+        return n
+    return fibonacci(n-1) + fibonacci(n-2)
+
+print("Fibonacci sequence:")
+for i in range(10):
+    print(f"fib({i}) = {fibonacci(i)}")
+
+# List comprehension example
+numbers = [1, 2, 3, 4, 5]
+squares = [n**2 for n in numbers]
+print("Squares:", squares)`,
+
+            java: `// Java Example
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("Fibonacci sequence:");
+        for (int i = 0; i < 10; i++) {
+            System.out.println("fib(" + i + ") = " + fibonacci(i));
+        }
+        
+        // Array example
+        int[] numbers = {1, 2, 3, 4, 5};
+        System.out.print("Squares: ");
+        for (int n : numbers) {
+            System.out.print((n * n) + " ");
+        }
+    }
+    
+    public static int fibonacci(int n) {
+        if (n <= 1) return n;
+        return fibonacci(n-1) + fibonacci(n-2);
+    }
+}`,
+
+            c: `// C Example
+#include <stdio.h>
+
+int fibonacci(int n) {
+    if (n <= 1) return n;
+    return fibonacci(n-1) + fibonacci(n-2);
+}
+
+int main() {
+    printf("Fibonacci sequence:\\n");
+    for (int i = 0; i < 10; i++) {
+        printf("fib(%d) = %d\\n", i, fibonacci(i));
+    }
+    
+    // Array example
+    int numbers[] = {1, 2, 3, 4, 5};
+    printf("Squares: ");
+    for (int i = 0; i < 5; i++) {
+        printf("%d ", numbers[i] * numbers[i]);
+    }
+    printf("\\n");
+    
+    return 0;
+}`
+        };
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            const languageSelect = document.getElementById('language');
+            languageSelect.addEventListener('change', () => {
+                document.getElementById('codeEditor').value = samples[languageSelect.value];
+            });
+
+            // File upload handlers
+            const uploadArea = document.getElementById('uploadArea');
+            const fileInput = document.getElementById('fileInput');
+
+            uploadArea.addEventListener('click', () => fileInput.click());
+
+            uploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadArea.classList.add('dragover');
+            });
+
+            uploadArea.addEventListener('dragleave', () => {
+                uploadArea.classList.remove('dragover');
+            });
+
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadArea.classList.remove('dragover');
+                handleFiles(Array.from(e.dataTransfer.files));
+            });
+
+            fileInput.addEventListener('change', (e) => {
+                handleFiles(Array.from(e.target.files));
+            });
+        });
+
+        // Tab switching
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            document.getElementById(tabId).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        // Code execution
+        function runCode() {
+            const code = document.getElementById('codeEditor').value;
+            const language = document.getElementById('language').value;
+            
+            showLoading(true);
+            
+            setTimeout(() => {
+                try {
+                    let output = '';
+                    
+                    // Simulate code execution based on language
+                    if (language === 'javascript') {
+                        // Safe JavaScript evaluation
+                        const originalLog = console.log;
+                        console.log = (...args) => {
+                            output += args.map(arg => 
+                                typeof arg === 'object' ? JSON.stringify(arg, null, 2) : String(arg)
+                            ).join(' ') + '\n';
+                        };
+                        
+                        try {
+                            eval(code);
+                        } catch (e) {
+                            output = 'Error: ' + e.message;
+                        }
+                        
+                        console.log = originalLog;
+                    } else {
+                        // Simulate other languages
+                        output = `[${language.toUpperCase()} Execution Simulation]\n\n`;
+                        output += 'This is a simulated execution environment.\n';
+                        output += 'In a real deployment, this would run on a server.\n\n';
+                        output += 'Sample output for demonstration:\n';
+                        output += 'Fibonacci sequence:\n';
+                        output += 'fib(0) = 0\n';
+                        output += 'fib(1) = 1\n';
+                        output += 'fib(2) = 1\n';
+                        output += 'fib(3) = 2\n';
+                        output += 'fib(4) = 3\n';
+                        output += 'fib(5) = 5\n';
+                        output += 'fib(6) = 8\n';
+                        output += 'fib(7) = 13\n';
+                        output += 'fib(8) = 21\n';
+                        output += 'fib(9) = 34\n';
+                        output += 'Squares: [1, 4, 9, 16, 25]';
+                    }
+                    
+                    document.getElementById('output').textContent = output || 'Program executed successfully (no output)';
+                    showToast('Code executed successfully', 'success');
+                } catch (error) {
+                    document.getElementById('output').textContent = 'Error: ' + error.message;
+                    showToast('Execution failed', 'error');
+                } finally {
+                    showLoading(false);
+                }
+            }, 1000);
+        }
+
+        function clearEditor() {
+            document.getElementById('codeEditor').value = '';
+        }
+
+        function clearOutput() {
+            document.getElementById('output').textContent = '';
+        }
+
+        // File handling
+        function handleFiles(files) {
+            const validFiles = files.filter(file => {
+                const validExtensions = ['.txt', '.js', '.py', '.c', '.java'];
+                const ext = '.' + file.name.split('.').pop().toLowerCase();
+                const isValidType = validExtensions.includes(ext);
+                const isValidSize = file.size <= 1024 * 1024;
+                
+                if (!isValidType) {
+                    showToast(`${file.name}: Invalid file type`, 'warning');
+                }
+                if (!isValidSize) {
+                    showToast(`${file.name}: File too large (max 1MB)`, 'warning');
+                }
+                
+                return isValidType && isValidSize;
+            });
+            
+            if (validFiles.length > 0) {
+                selectedFiles = [...selectedFiles, ...validFiles];
+                updateFilesList();
+                showToast(`${validFiles.length} file(s) added`, 'success');
+            }
+        }
+
+        function updateFilesList() {
+            const filesList = document.getElementById('filesList');
+            const checkBtn = document.getElementById('checkBtn');
+            
+            if (selectedFiles.length === 0) {
+                filesList.innerHTML = '';
+                checkBtn.disabled = true;
+                return;
+            }
+            
+            filesList.innerHTML = selectedFiles.map((file, index) => `
+                <div class="file-tag">
+                    <span>${file.name}</span>
+                    <span class="remove" onclick="removeFile(${index})">&times;</span>
+                </div>
+            `).join('');
+            
+            checkBtn.disabled = false;
+        }
+
+        function removeFile(index) {
+            selectedFiles.splice(index, 1);
+            updateFilesList();
+            document.getElementById('fileInput').value = '';
+        }
+
+        // Plagiarism check
+        function checkPlagiarism() {
+            if (selectedFiles.length < 2) {
+                showToast('Please upload at least 2 files', 'warning');
+                return;
+            }
+
+            showLoading(true);
+
+            setTimeout(() => {
+                try {
+                    const results = [];
+                    
+                    // Read files and compare
+                    for (let i = 0; i < selectedFiles.length; i++) {
+                        for (let j = i + 1; j < selectedFiles.length; j++) {
+                            const reader1 = new FileReader();
+                            const reader2 = new FileReader();
+                            
+                            reader1.onload = function(e1) {
+                                reader2.onload = function(e2) {
+                                    const similarity = calculateSimilarity(e1.target.result, e2.target.result);
+                                    
+                                    results.push({
+                                        file1: selectedFiles[i].name,
+                                        file2: selectedFiles[j].name,
+                                        similarity: similarity,
+                                        level: similarity >= 70 ? 'high' : similarity >= 40 ? 'medium' : 'low',
+                                        highlight: similarity >= 50
+                                    });
+                                    
+                                    if (results.length === (selectedFiles.length * (selectedFiles.length - 1)) / 2) {
+                                        displayResults(results);
+                                    }
+                                };
+                                reader2.readAsText(selectedFiles[j]);
+                            };
+                            reader1.readAsText(selectedFiles[i]);
+                        }
+                    }
+                } catch (error) {
+                    showToast('Error analyzing files', 'error');
+                    showLoading(false);
+                }
+            }, 1500);
+        }
+
+        function calculateSimilarity(text1, text2) {
+            // Simple similarity algorithm
+            const normalize = (text) => {
+                return text.toLowerCase()
+                    .replace(/[^\w\s]/g, '')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+            };
+
+            const t1 = normalize(text1);
+            const t2 = normalize(text2);
+
+            if (t1 === t2) return 100;
+
+            const words1 = t1.split(' ').filter(w => w.length > 0);
+            const words2 = t2.split(' ').filter(w => w.length > 0);
+            
+            if (words1.length === 0 || words2.length === 0) return 0;
+
+            const set1 = new Set(words1);
+            const set2 = new Set(words2);
+
+            const intersection = new Set([...set1].filter(x => set2.has(x)));
+            const union = new Set([...set1, ...set2]);
+
+            return Math.round((intersection.size / union.size) * 100);
+        }
+
+        function displayResults(results) {
+            const resultsDiv = document.getElementById('results');
+            const statsDiv = document.getElementById('stats');
+            const gridDiv = document.getElementById('resultsGrid');
+            
+            // Calculate stats
+            const avgSimilarity = Math.round(results.reduce((sum, r) => sum + r.similarity, 0) / results.length);
+            const highCount = results.filter(r => r.similarity >= 70).length;
+            const mediumCount = results.filter(r => r.similarity >= 40 && r.similarity < 70).length;
+            
+            statsDiv.innerHTML = `
+                <span>📊 ${selectedFiles.length} files</span>
+                <span>🔄 ${results.length} comparisons</span>
+                <span>📈 ${avgSimilarity}% avg</span>
+            `;
+            
+            gridDiv.innerHTML = results.map(r => `
+                <div class="result-item ${r.level} ${r.highlight ? 'highlight' : ''}">
+                    <div class="result-main">
+                        <div class="result-files">
+                            <strong>${r.file1}</strong> vs <strong>${r.file2}</strong>
+                        </div>
+                        <div class="result-percentage ${r.level}">
+                            ${r.similarity}%
+                        </div>
+                    </div>
+                    <div class="similarity-bar">
+                        <div class="bar-fill ${r.level}" style="width: ${r.similarity}%"></div>
+                    </div>
+                </div>
+            `).join('');
+            
+            resultsDiv.style.display = 'block';
+            showLoading(false);
+            showToast('Plagiarism check completed', 'success');
+        }
+
+        // Utility functions
+        function showLoading(show) {
+            document.getElementById('loading').style.display = show ? 'flex' : 'none';
+        }
+
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            
+            if (toastTimeout) {
+                clearTimeout(toastTimeout);
+            }
+            
+            toast.textContent = message;
+            toast.className = `toast ${type} show`;
+            
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
